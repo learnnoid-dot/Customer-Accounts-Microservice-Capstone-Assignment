@@ -1,0 +1,74 @@
+# Task 21: GitHub Actions CI Workflow (`ci-build.yaml`)
+
+## Public GitHub Repository URL
+```text
+https://github.com/<your-username>/<your-repo-name>/blob/main/.github/workflows/ci-build.yaml
+```
+
+---
+
+## Complete YAML Configuration (`ci-build.yaml`)
+Save this file at `.github/workflows/ci-build.yaml` in your repository:
+
+```yaml
+name: ci-build
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+
+    steps:
+      # 1. Step for checking out the code
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # Environment setup required before linting and testing
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      # 2. Step for linting the code after checkout
+      - name: Lint code with Flake8 and Pylint
+        run: |
+          flake8 service tests --count --select=E9,F63,F7,F82 --show-source --statistics
+          flake8 service tests --count --max-complexity=10 --max-line-length=127 --statistics
+          pylint service tests
+
+      # 3. Step for executing unit tests using nosetests after the linting step
+      - name: Run unit tests with nosetests
+        run: nosetests
+```
+
+---
+
+## Component Breakdown
+
+### 1. Complete YAML Configuration Details
+* **`name: ci-build`**: Defines the workflow name displayed in the GitHub Actions tab.
+* **`on` (`push` and `pull_request`)**: Triggers the CI pipeline automatically on pushes and pull requests targeting the `main` branch.
+* **`jobs.build.runs-on: ubuntu-22.04`**: Specifies the Linux runner environment where all workflow steps execute sequentially.
+
+### 2. Step for Checking Out the Code
+* **`actions/checkout@v4`**: Clones the repository into the runner workspace so subsequent linting and test steps can access `service/`, `tests/`, `setup.cfg`, and `requirements.txt`.
+
+### 3. Step for Linting the Code After Checkout
+* Runs **after** `actions/checkout@v4` and Python dependency installation (`flake8`, `pylint`).
+* Executes `flake8` to enforce PEP 8 formatting and syntax checks, followed by `pylint` to check code quality across `service` and `tests` using the rules in `setup.cfg`.
+
+### 4. Step for Executing Unit Tests Using `nosetests` After Linting
+* Runs **after** the linting step passes.
+* Executes `nosetests`, automatically reading configuration from `setup.cfg` (`with-spec`, `with-coverage`, `cover-package=service`, `cover-erase`) to run all unit tests and report code coverage.
